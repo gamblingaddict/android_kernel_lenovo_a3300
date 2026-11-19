@@ -1396,7 +1396,8 @@ static int touch_event_handler(void *unused)
 				input_y = coor_data[3] | coor_data[4] << 8;
 				input_w = coor_data[5] | coor_data[6] << 8;
 
-				GTP_SWAP(input_x, input_y);
+				input_x = TPD_WARP_X(abs_x_max, input_x);
+				input_y = TPD_WARP_Y(abs_y_max, input_y);
 
 #if GTP_CHANGE_X2Y
 				temp = input_x;
@@ -1404,8 +1405,7 @@ static int touch_event_handler(void *unused)
 				input_y = temp;
 #endif
 
-				input_x = GTP_MAX_HEIGHT - input_x;
-				tpd_down(input_y, input_x, input_w, id);
+				tpd_down(input_x, input_y, input_w, id);
 			}
 		} else if (pre_touch) {
 			GTP_DEBUG("Touch Release!");

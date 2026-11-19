@@ -128,13 +128,13 @@ extern int i2c_write_bytes(struct i2c_client *client, u16 addr, u8 *txbuf, int l
 extern int i2c_read_bytes(struct i2c_client *client, u16 addr, u8 *rxbuf, int len);
 
 //***************************PART1:ON/OFF define*******************************
-#define GTP_CUSTOM_CFG        1
-#define GTP_DRIVER_SEND_CFG   0       // driver send config to TP in intilization (for no config built in TP flash)
+#define GTP_CUSTOM_CFG        0
+#define GTP_DRIVER_SEND_CFG   1       // driver send config to TP in intilization (for no config built in TP flash)
 #define GTP_HAVE_TOUCH_KEY    0
 #define GTP_POWER_CTRL_SLEEP  0       // turn off/on power on suspend/resume
 #define GTP_AUTO_UPDATE       0       // updated by .bin file
 #define GTP_DEF_FW_UPDATE     1       //  default firmware array update, function only when GTP_AUTO_UDPATE enabled
-#define GTP_CHANGE_X2Y        1
+#define GTP_CHANGE_X2Y        0
 #define GTP_ESD_PROTECT       0 
 #define GTP_CREATE_WR_NODE    1              
 #define GTP_SLIDE_WAKEUP      0      
@@ -142,8 +142,8 @@ extern int i2c_read_bytes(struct i2c_client *client, u16 addr, u8 *rxbuf, int le
 #define GTP_WITH_PEN          0       // pen/stylus support
 #define TPD_PROXIMITY	      1
 //#define TPD_HAVE_BUTTON             // report key as coordinate,Vibration feedback
-//#define TPD_WARP_X
-//#define TPD_WARP_Y
+#define TPD_WARP_X
+#define TPD_WARP_Y
 
 #define GTP_DEBUG_ON          0
 #define GTP_DEBUG_ARRAY_ON    0
