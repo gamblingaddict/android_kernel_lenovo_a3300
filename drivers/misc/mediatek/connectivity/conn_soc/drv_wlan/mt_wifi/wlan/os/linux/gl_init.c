@@ -1891,6 +1891,82 @@ wlanGetStats (
 
 /*----------------------------------------------------------------------------*/
 /*!
+* \brief A function for prDev->ndo_set_mac_address
+*
+* \param[in] prDev      Pointer to struct net_device.
+* \param[in] prAddr     Pointer to struct sockaddr which holds the new MAC address.
+*
+* \retval 0              The execution of wlanSetMacAddress succeeds.
+* \retval -EFAULT        Null arguments or glue layer is not ready.
+* \retval -EADDRNOTAVAIL The new MAC address is invalid (multicast / zero).
+* \retval -EIO           Firmware command failed.
+*
+* \note This is required by Android's MAC randomization feature: the framework
+*       issues SIOCSIFHWADDR (dev_set_mac_address()) with a randomized MAC
+*       address before connecting, so the new address must also be programmed
+*       into firmware domain (via wlanoidSetCurrentAddr), not only into the
+*       net_device.
+*/
+/*----------------------------------------------------------------------------*/
+static int
+wlanSetMacAddress(
+    struct net_device *prDev,
+    void *prAddr
+    )
+{
+    P_GLUE_INFO_T prGlueInfo = NULL;
+    struct sockaddr *prMacAddr = (struct sockaddr *)prAddr;
+    WLAN_STATUS rStatus = WLAN_STATUS_FAILURE;
+    UINT_32 u4SetInfoLen = 0;
+
+    ASSERT(prDev);
+
+    if (!prDev || !prMacAddr) {
+        return -EFAULT;
+    }
+
+    prGlueInfo = *((P_GLUE_INFO_T *) netdev_priv(prDev));
+    ASSERT(prGlueInfo);
+
+    if (!prGlueInfo || !prGlueInfo->prAdapter) {
+        return -EFAULT;
+    }
+
+    /* reject multicast / all-zero addresses */
+    if (!is_valid_ether_addr(prMacAddr->sa_data)) {
+        DBGLOG(INIT, WARN, ("wlanSetMacAddress: invalid MAC address "MACSTR"\n",
+            MAC2STR(prMacAddr->sa_data)));
+        return -EADDRNOTAVAIL;
+    }
+
+    rStatus = kalIoctl(prGlueInfo,
+                       wlanoidSetCurrentAddr,
+                       prMacAddr->sa_data,
+                       ETH_ALEN,
+                       FALSE,   /* fgRead: this is a set OID */
+                       TRUE,    /* fgWaitResp */
+                       TRUE,    /* fgCmd */
+                       FALSE,   /* fgIsP2pOid */
+                       &u4SetInfoLen);
+
+    if (rStatus != WLAN_STATUS_SUCCESS) {
+        DBGLOG(INIT, WARN, ("wlanSetMacAddress: set MAC address fail 0x%x\n", rStatus));
+        return -EIO;
+    }
+
+    /* wlanoidSetCurrentAddr() has programmed the new address in firmware
+     * domain and synced netdev dev_addr via kalUpdateMACAddress(), keep
+     * them identical here as well */
+    memcpy(prDev->dev_addr, prMacAddr->sa_data, ETH_ALEN);
+
+    DBGLOG(INIT, INFO, ("wlanSetMacAddress: new MAC address "MACSTR"\n",
+        MAC2STR(prMacAddr->sa_data)));
+
+    return 0;
+} /* end of wlanSetMacAddress() */
+
+/*----------------------------------------------------------------------------*/
+/*!
 * \brief A function for prDev->init
 *
 * \param[in] prDev      Pointer to struct net_device.
@@ -2179,6 +2255,7 @@ wlanNetUnregister(
 static const struct net_device_ops wlan_netdev_ops = {
     .ndo_open		    = wlanOpen,
     .ndo_stop		    = wlanStop,
+    .ndo_set_mac_address    = wlanSetMacAddress,
 #if LINUX_VERSION_CODE >= KERNEL_VERSION(3, 2, 0)
     .ndo_set_rx_mode        = wlanSetMulticastList,
 #else
