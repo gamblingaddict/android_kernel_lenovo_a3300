@@ -1016,7 +1016,21 @@ mtk_cfg80211_connect (
         }
     }
 
-    if(sme->ssid_len > 0) {
+    if (sme->bssid && is_valid_ether_addr(sme->bssid)) {
+        /* Supplicant already chose an AP: honour it instead of letting
+         * the AIS search re-pick the strongest AP for the SSID. */
+        rStatus = kalIoctl(prGlueInfo,
+                wlanoidSetBssid,
+                (PVOID) sme->bssid,
+                MAC_ADDR_LEN,
+                FALSE, FALSE, TRUE, FALSE,
+                &u4BufLen);
+        if (rStatus != WLAN_STATUS_SUCCESS) {
+            DBGLOG(REQ, WARN, ("set BSSID:%x\n", rStatus));
+            return -EINVAL;
+        }
+    }
+    else if (sme->ssid_len > 0) {
         /* connect by SSID */
         COPY_SSID(rNewSsid.aucSsid, rNewSsid.u4SsidLen, sme->ssid, sme->ssid_len);
 
@@ -1036,21 +1050,7 @@ mtk_cfg80211_connect (
         }
     }
     else {
-        /* connect by BSSID */
-        rStatus = kalIoctl(prGlueInfo,
-                wlanoidSetBssid,
-                (PVOID) sme->bssid,
-                MAC_ADDR_LEN,
-                FALSE,
-                FALSE,
-                TRUE,
-                FALSE,
-                &u4BufLen);
-
-        if (rStatus != WLAN_STATUS_SUCCESS) {
-            DBGLOG(REQ, WARN, ("set BSSID:%x\n", rStatus));
-            return -EINVAL;
-        }
+        return -EINVAL;
     }
 
     return 0;
